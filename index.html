@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三旗合戦</title>
+<meta name="claude:search" content="紅組と白組がA・B・Cの3本の旗を取り合う、サイコロ判定のターン制ボードゲーム。敵は射線が通るまで見えず、出会うと10発ずつの撃ち合いになる。1台のパソコンを囲んで遊び、足りない人数はCPUが埋める。木の盤の上を小さな兵士が動き、射撃、旗取り、グレネード、30種類の武器、投げ物、キルストリークの選択、6つの戦場、連続ポイントのキルストリーク、出撃地点の入れ替わりがある。A three-flag domination style tactical dice game for parties.">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f4a52;--deep:#0a363d;--ink:#fff;--soft:#c3dedd;--red:#d9283f;--wht:#fffaf0;--acc:#ffd43b;--dark:#231815}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:21px}p{margin:0}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:#1b636c;font-weight:800;cursor:pointer}
+button:hover:not(:disabled){background:#267983}button:disabled{opacity:.38;cursor:default}
+button.go{background:var(--acc);color:var(--dark)}button.go:hover:not(:disabled){background:#ffe374}
+button[aria-pressed=true]{background:var(--ink);color:var(--dark)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{height:44px;border:2px solid #337c84;border-radius:10px;background:var(--deep);padding:0 10px;width:100%}
+#setup,#game{max-width:1400px;margin:auto;padding:20px max(16px,2vw) 40px}
+.top{display:flex;gap:16px 32px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
+.r{display:grid;grid-template-columns:48px minmax(110px,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #2a6b73}
+.r svg{width:48px;height:52px}.r small,.hint{color:var(--soft);font-size:14px;line-height:1.4}
+.gb{grid-column:2/-1;margin:0;padding:0;background:none}.gb summary{font-size:14px;color:var(--soft);min-height:28px}
+.gear{padding-top:6px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.gear select{grid-column:span 2}.gear select:first-child{grid-column:1/-1}.gear select:nth-child(2),.gear select:nth-child(3){grid-column:span 3}.gear select{font-size:14px;height:44px;padding:0 6px}
+.du{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;gap:2px 8px;align-items:center}.du b{overflow-wrap:anywhere;line-height:1.2}.hp{height:10px;border-radius:5px;background:#3b1116;overflow:hidden}.hp i{display:block;height:100%;background:#4fd06b}.du em{font-style:normal;font-weight:800;text-align:right}.sh{grid-column:1/-1;display:flex;gap:3px;min-height:25px}.sh i{font-style:normal;font-weight:800;font-size:14px;width:25px;height:25px;line-height:25px;text-align:center;border-radius:6px;background:#1b636c;color:#a9cccd}.sh i.h{background:var(--acc);color:var(--dark)}.sh i.w{background:none}.du small{grid-column:1/-1;color:var(--soft);font-size:13px}
+.ask{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}.ask p{flex-basis:100%}.tray{flex-wrap:wrap}.tray>span{flex:1}
+.seg{display:flex;gap:3px;flex-wrap:wrap}.seg button{padding:6px 11px}
+.seg button[data-v="0"][aria-pressed=true]{background:var(--red);color:#fff}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.maps button{padding:6px 6px 10px;font-size:14px}.maps svg{width:100%;display:block;border-radius:6px;margin-bottom:6px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}.f label{font-size:14px}
+.start{display:flex;gap:10px;flex-wrap:wrap}.start .go{font-size:20px;padding:12px 34px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:12px}
+.team .big{font-size:36px;display:flex;justify-content:space-between;align-items:baseline}.team .big span{font-size:18px}
+.team.w .big{flex-direction:row-reverse}.bar{height:14px;border-radius:7px;background:var(--deep);overflow:hidden;display:flex}
+.team.w .bar{justify-content:flex-end}.bar i{display:block;background:var(--red);transition:width .6s}.team.w .bar i{background:var(--wht)}
+.mid{text-align:center;font-size:14px}.mid b{display:block;font-size:18px}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.board{background:#6b3f22;border-radius:16px;padding:10px;box-shadow:0 8px 0 #44260f}
+.board svg{display:block;width:100%;min-width:620px;border-radius:8px;user-select:none}
+.side{display:grid;gap:10px}.panel{background:var(--deep);border-radius:14px;padding:12px}
+.tray{display:flex;align-items:center;gap:12px;min-height:76px}.die{width:58px;height:58px;flex:none}
+.die.roll{animation:sp .4s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.who{display:flex;gap:10px;align-items:center;margin-bottom:8px}.who svg{width:54px;height:58px;flex:none}.who b{font-size:19px;overflow-wrap:anywhere}
+.who .hint b{font-size:14px;color:var(--ink)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:7px}.acts .wide{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:4px 10px;font-size:14px;min-height:44px;border:2px solid transparent}
+#log{height:168px;overflow:auto;font-size:14px;line-height:1.45}#log div{padding:3px 0;border-bottom:1px solid #1d525a}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
+details{margin-top:22px;background:var(--deep);border-radius:14px;padding:12px 16px}summary{cursor:pointer;font-weight:800;min-height:32px}
+details ul{columns:2 320px;gap:32px;padding-left:20px}details li{margin-bottom:8px;break-inside:avoid}
+dialog{border:0;border-radius:18px;background:var(--wht);color:var(--dark);max-width:760px;width:calc(100% - 32px);padding:24px}
+dialog::backdrop{background:#06252acc}dialog h2{font-size:36px;margin-bottom:12px}
+dialog button{background:#ddd2bd}dialog button:hover:not(:disabled){background:#cdbfa3}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px;border-bottom:1px solid #d8ccb5}td:first-child,th:first-child{text-align:left}
+.aw{display:flex;gap:8px 24px;flex-wrap:wrap;margin:0 0 14px}
+.tok{transition:transform .13s linear}.hit{animation:hit .35s}@keyframes hit{50%{opacity:.2}}
+.cell{cursor:pointer}.tok{cursor:pointer}
+@media(max-width:980px){.cols,.play{grid-template-columns:minmax(0,1fr)}.board{overflow-x:auto}}
+@media(max-width:560px){.r{grid-template-columns:48px minmax(0,1fr)}.r small,.r .seg,.gb{grid-column:1/-1}.gear{grid-template-columns:minmax(0,1fr)}.gear select:nth-child(n){grid-column:auto}.maps{grid-template-columns:minmax(0,1fr)}.team .big{font-size:26px}dialog table{font-size:13px}td,th{padding:6px 2px}}
+@media(prefers-reduced-motion:reduce){.tok,.bar i{transition:none}.die.roll,.hit{animation:none}}
+</style></head><body>
+<main id="setup">
+ <div class="top"><div><h1>三旗合戦</h1><p class="hint">3本の旗を守って点を稼ぐ、サイコロ陣取り戦</p></div>
+ <div class="start"><button id="resume" hidden>前回の続きから</button><button id="start" class="go">開戦</button></div></div>
+ <div class="cols"><section><h2>出場メンバー</h2><p class="hint">名前と装備を選べます。人数差はCPU兵が埋めます。</p><div id="roster"></div></section>
+ <section><h2>戦場</h2><div class="maps" id="maps"></div>
+ <div class="f"><label>勝利点<select id="target"><option value="100">100点(短め)</option><option value="150">150点</option><option value="200" selected>200点(本気)</option></select></label>
+ <label>1チームの最低人数<select id="size"><option>3</option><option>4</option><option>5</option><option selected>6</option></select></label>
+ <label>CPUの速さ<select id="speed"><option value="650">ゆっくり</option><option value="330" selected>ふつう</option><option value="90">速い</option></select></label>
+ <label>敵の見え方<select id="fog"><option value="1" selected>射線が通る敵だけ見える</option><option value="2">同上+友人対決用の交代画面</option><option value="0">全員見える</option></select></label>
+ <label>宴会イベント<select id="party"><option value="1" selected>あり(毎ラウンド1個)</option><option value="0">なし</option></select></label></div>
+ <h2>流れ</h2><p style="margin-top:6px">紅白が1人ずつ交互に行動。1人の番は「移動」と「行動」を1回ずつ、順番は自由です。全員が動いたら、持っている旗1本につき10点入ります。撃破しても点は入りません。旗を踏んだチームが勝ちます。</p></section></div>
+ <details><summary>ボイスの編集</summary><p class="hint">「 / 」で区切ると、その中からランダムにしゃべります。空にすると無言です。</p><div class="f" id="vo" style="margin-top:10px"></div></details>
+</main>
+<main id="game" hidden>
+ <div class="score"><div class="team"><div class="big"><span>紅組</span><b id="s0"></b></div><div class="bar"><i id="b0"></i></div></div>
+ <div class="mid"><b id="rnd"></b><span id="ev"></span></div>
+ <div class="team w"><div class="big"><span>白組</span><b id="s1"></b></div><div class="bar"><i id="b1"></i></div></div></div>
+ <div class="play"><div class="board"><svg id="bd" viewBox="0 0 912 540" role="img" aria-label="盤面"></svg></div>
+ <div class="side"><div class="panel tray" id="tray" aria-live="polite"></div><div class="panel" id="ctl"></div><div class="panel" id="log"></div></div></div>
+ <div class="foot"><button id="snd" aria-pressed="true">効果音</button><button id="voi" aria-pressed="true">ボイス</button><button id="quit">設定に戻る</button><span class="hint">キー操作:Rで移動ダイス、1で撃つ、2で旗、3でグレネード、4でキャンプ、5でタクティカル、6で起爆、Eで終了</span></div>
+</main>
+<div style="max-width:1400px;margin:auto;padding:0 max(16px,2vw) 40px"><details><summary>くわしいルール</summary><ul>
+<li><b>武器</b> 30種類。ARは万能、SMGは近距離で当たりやすい、LMGは一発が重い、SGは近距離で高威力で機動力+1、MRは中・遠距離で1発が重い、SRは遠いほど当たるが弾数が少ない。近は3マス以下、中は7マス以下、遠は8マス以上で、離れるほど命中と威力が変わります</li>
+<li><b>移動</b> サイコロ1個+機動力のマス数。味方は通り抜けられ、敵と壁は通れません。</li>
+<li><b>視界</b> 味方の誰かから射線が通る敵だけが見えます。暗いマスは見えていません。移動中に敵を見つけると足が止まり、その場で撃つか進むかを選べます。</li>
+<li><b>撃ち合い</b> 射線が通ればどの距離でも撃てます。10拍の間、1発ごとにサイコロを1個振り、狙い目以上で命中。1は必ず外れ、6は必ず命中です。撃たれた側は反応のサイコロで2〜5拍遅れ、そこから撃ち返します。決着がつかなければ、減った体力のまま続きます</li>
+<li><b>気合い</b> チーム共有で毎ラウンド1つ増え、最大4つ。40点以上負けているチームは2つ増えます。撃ち合いの5拍目が終わったところで1つ使うと、残りの弾の命中が+1されます</li>
+<li><b>遮蔽</b> 低い障害物の陰にいると、その方向からの弾に守備+1。命中と守備の補正は、弾のサイコロにそのまま足し引きします</li>
+<li><b>裏取り</b> 相手の背中側から撃つと、相手の反応がさらに2拍遅れます。向きは武器の向きで分かります</li>
+<li><b>旗取り</b> 旗の周囲3×3マスで実行。サイコロ+周囲の味方の数がゲージにたまり、4で奪取。敵の旗はまず4で中立に戻し、余りが次に進みます。範囲内の味方が敵より多いときだけ取れます。ラウンド終了時に味方が範囲にいないとゲージは消えます。</li>
+<li><b>キャンプ</b> 1歩も動いていない番にだけ選べます。次の自分の番まで、射線に入った敵や撃ってきた敵に対して自分が先に撃てます。背後から撃たれたときは先手を取れません</li>
+<li><b>グレネード</b> 1回の出撃につき1個。6マス以内の3×3に投げ、敵ごとに1〜2は無事、3〜5は50〜60、6は110ダメージ。見えない場所にも投げられます</li>
+<li><b>C4</b> グレネードの代わりに選べます。3マス以内に設置し、範囲は3×3。1は無事、2〜3は60、4以上は110以上のダメージ。自分の番ならいつでも、敵が範囲内で移動を終えたときはその場で起爆できます。持ち主が倒れると消えます</li>
+<li><b>タクティカル</b> 1回の出撃につき1個。行動を使わずに出せます。フラッシュバンとコンカッションは6マス以内の3×3に投げ、敵ごとに3以上で効きます。キャンプも解け、効果は相手の次の番が終わるまで続きます。</li>
+<li><b>戦術マーカー</b> 今いるマスに置くと、次に倒れたときそこから復帰します。敵に踏まれると壊れます。</li>
+<li><b>連続ポイント</b> 撃破か旗の奪取で1ポイント。1人3つ選んだキルストリークが、必要な数に届くと手に入ります。いちばん大きいものを取ると0から数え直し。倒れても0に戻ります(支援兵は戻りません)。もらったものはなくならず、使っても行動は減りません。キルストリークによる撃破は連続に数えません</li>
+<li><b>キルストリーク</b> UAV(2)は次のラウンド終了まで敵全員が見えます。誘導ミサイル(3)は3×3に大威力の1発。自動迎撃地雷(3)は2マス以内に置き、射線が通る2マス以内で止まった敵に3以上で70ダメージ、4回まで。爆発で壊せます。攻撃ドローン(4)は3発、空中砲撃機(5)は6発を、盤全体を見ながら落とせます。重装甲アーマー(6)は体力300と専用のLMG、機動力は下がります</li>
+<li><b>回復</b> 番を終えるたびに体力が20戻ります。</li>
+<li><b>復帰</b> 倒れた兵は次のラウンドの頭に自陣の端から復帰します。</li>
+<li><b>陣地の入れ替わり</b> 片方のチームが旗を2本以上持ってラウンドが終わると、サイコロを1個振ります。5か6なら両軍の復帰地点が左右入れ替わります。勝っている側も油断できません。</li>
+<li><b>乱入</b> 設定で「乱入」にしたゲストは、2ラウンド目から毎回サイコロを振り、5か6で負けている側に加わります。</li></ul></details></div>
+<dialog id="cov"><h2 id="ct"></h2><p>相手チームは画面から目をそらしてください。</p><p style="margin-top:16px"><button id="cgo">盤を見る</button></p></dialog>
+<dialog id="end"><h2 id="et"></h2><div class="aw" id="aw"></div><div style="overflow-x:auto"><table id="tb"></table></div><p style="margin-top:16px"><button id="again">もう一戦</button></p></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),W=19,H=11,C=48,rnd=n=>Math.floor(Math.random()*n),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ---- データ:数値を変えればバランス調整できます。rng=[近距離3以下, 中距離7以下, それ以上]の補正
+const CLS={
+ rush:{n:'突撃手',mob:2,hp:100,cap:0,t:'撃破すると体力が50回復'},
+ snipe:{n:'狙撃手',mob:1,hp:100,cap:0,t:'動く前に撃つと命中+1'},
+ sneak:{n:'忍び',mob:2,hp:100,cap:0,t:'裏取り時、相手の反応がさらに1遅れる。キャンプの敵に先手を取られない'},
+ tank:{n:'重装兵',mob:1,hp:130,cap:0,t:'体力130。機動力は低め'},
+ flag:{n:'旗職人',mob:2,hp:100,cap:2,t:'旗取りのサイコロに+2'},
+ aid:{n:'支援兵',mob:2,hp:100,cap:0,t:'番の終わりに隣の味方を40回復。連続ポイントが倒れても残る'},
+ revo:{n:'革命家',mob:2,hp:100,cap:1,t:'射撃の1が6になる'}};
+// 武器:rng=[近距離3以下, 中距離7以下, それ以上]、mob=機動力
+const WPN={
+ hayate:{n:'SMG・軽量型',k:'SMG',rng:[2, 0, -3],mob:1,t:'機動力+1'},
+ yogiri:{n:'SMG・消音型',k:'SMG',rng:[1, 0, -2],mob:0,quiet:1,t:'相手の反応が1遅れる'},
+ kosuzu:{n:'SMG・安定型',k:'SMG',rng:[1, 0, -2],mob:0,low:3,t:'1と2は1度だけ振り直す'},
+ hachi:{n:'SMG・突撃型',k:'SMG',rng:[1, 0, -3],mob:0,hip:1,t:'移動後に撃つと命中+1'},
+ arare:{n:'SMG・強装弾型',k:'SMG',rng:[2, -1, -4],mob:0,six:1,t:'6の弾は威力2倍'},
+ tsumuji:{n:'SMG・連戦型',k:'SMG',rng:[1, 0, -2],mob:0,gz:1,t:'撃破で気合い+1'},
+ shira:{n:'AR・標準型',k:'AR',rng:[1, 1, -1],mob:0,t:'くせがない'},
+ mika:{n:'AR・中距離型',k:'AR',rng:[0, 2, 0],mob:0,t:'中距離が得意'},
+ tekka:{n:'AR・貫通型',k:'AR',rng:[0, 1, 0],mob:0,pen:1,t:'遮蔽を無視する'},
+ akamatsu:{n:'AR・強装弾型',k:'AR',rng:[0, 1, 0],mob:0,six:1,t:'6の弾は威力2倍'},
+ futaba:{n:'AR・旗取り型',k:'AR',rng:[1, 0, -1],mob:0,cap:1,t:'旗取り+1'},
+ kiri:{n:'AR・据え撃ち型',k:'AR',rng:[0, 1, 1],mob:0,still:1,t:'動く前に撃つと命中+1'},
+ hayase:{n:'AR・突撃型',k:'AR',rng:[1, 0, -1],mob:0,hip:1,t:'移動後に撃つと命中+1'},
+ souten:{n:'AR・遠距離型',k:'AR',rng:[0, 1, 1],mob:0,low:2,t:'1は1度だけ振り直す'},
+ senbon:{n:'LMG・待ち伏せ型',k:'LMG',rng:[1, 1, 0],mob:-1,nw:1,t:'キャンプ中は命中+1'},
+ oozutsu:{n:'LMG・高威力型',k:'LMG',rng:[1, 1, 0],mob:-1,crit:2,t:'狙い目を2上回ると威力1.5倍'},
+ ishi:{n:'LMG・連続待ち伏せ型',k:'LMG',rng:[0, 1, 0],mob:-1,nw:1,twice:1,t:'キャンプの先手を2回取れる'},
+ nagaame:{n:'LMG・制圧型',k:'LMG',rng:[1, 1, 0],mob:-1,sup:1,t:'狙った相手のキャンプを解き、撃ち返しを-1'},
+ enrai:{n:'SR・標準型',k:'SR',rng:[-1, 1, 2],mob:0,t:'遠距離が得意'},
+ issen:{n:'SR・高威力型',k:'SR',rng:[-2, 0, 2],mob:0,crit:2,t:'狙い目を2上回ると威力1.5倍'},
+ sagi:{n:'SR・軽量型',k:'SR',rng:[-1, 1, 1],mob:1,t:'機動力+1'},
+ muon:{n:'SR・消音型',k:'SR',rng:[-1, 1, 1],mob:0,quiet:1,t:'相手の反応が1遅れる'},
+ mrstd:{n:'MR・標準型',k:'MR',rng:[0, 1, 1],mob:0,t:'中・遠距離で安定。1発が重い'},
+ mrpow:{n:'MR・高威力型',k:'MR',rng:[0, 1, 1],mob:-1,crit:2,t:'狙い目を2上回ると威力1.5倍。機動力-1'},
+ mrpen:{n:'MR・貫通型',k:'MR',rng:[-1, 1, 1],mob:0,pen:1,t:'遮蔽を無視する'},
+ otsu:{n:'SG・近距離型',k:'SG',rng:[3, -1, -5],mob:1,t:'近距離が最強'},
+ kami:{n:'SG・高威力型',k:'SG',rng:[2, -1, -5],mob:1,crit:2,t:'狙い目を2上回ると威力1.5倍'},
+ shishi:{n:'SG・旗防衛型',k:'SG',rng:[2, -1, -5],mob:1,zone:1,t:'旗の範囲内で命中+1'},
+ taiko:{n:'SG・安定型',k:'SG',rng:[2, -1, -5],mob:1,low:3,t:'1と2は1度だけ振り直す'},
+ yagura:{n:'盾・拳銃つき',k:'盾',rng:[1, 0, -3],mob:0,shield:1,t:'正面からの弾に守備+1。爆発のサイコロ-1'}};
+// 撃ち合いの性能。need=命中に必要な目[近,中,遠]、dmg=1発の威力[近,中,遠]、iv=何拍ごとに撃つか
+const CAT={MR:{need:[5,4,4],dmg:[42,46,44],iv:2},SMG:{need:[3,4,5],dmg:[34,28,14],iv:1},AR:{need:[4,4,5],dmg:[25,23,18],iv:1},LMG:{need:[4,4,5],dmg:[26,24,21],iv:1},SR:{need:[5,5,4],dmg:[42,51,60],iv:3},SG:{need:[2,4,6],dmg:[70,54,18],iv:2},盾:{need:[3,4,6],dmg:[50,40,22],iv:2}};
+const BASE={MR:[0,1,1],SMG:[1,0,-2],AR:[1,1,-1],LMG:[1,1,0],SR:[-1,1,2],SG:[2,-1,-5],盾:[1,0,-3]};
+for(const w of Object.values(WPN))w.adj=w.rng.map((v,i)=>Math.max(-1,Math.min(1,v-BASE[w.k][i])));
+const wtext=w=>['近','中','遠'].map((q,b)=>{const n=CAT[w.k].need[b]-w.adj[b];return q+Math.round([1,2,3,4,5,6].filter(i=>i===6||i>1&&i>=n).length/6*100)+'%×'+CAT[w.k].dmg[b]}).join(' ')+` 最大${Math.ceil(10/CAT[w.k].iv)}発`;
+const LET={nade:['グレネード','6マス先まで投げる'],c4:['C4','3マス先まで設置。自分の番か、敵が踏み込んだときに起爆']};
+const TAC={flash:['フラッシュバン','命中-2、反応が2遅れる'],conc:['コンカッション','移動半減、守備-1'],mark:['戦術マーカー','次の復帰地点を決める']};
+// キルストリーク(キルストリーク)。[名前, 必要な連続ポイント, 説明]
+const KS={kite:['UAV',2,'次のラウンド終了まで敵全員の位置が見える'],msl:['誘導ミサイル',3,'盤全体を見ながら3×3に1発。大威力'],ims:['自動迎撃地雷',3,'2マス以内に設置。近づいた敵を自動で4回攻撃する'],hawk:['攻撃ドローン',4,'盤全体を見ながら3×3に3発'],ship:['空中砲撃機',5,'上空から3×3に6発の砲撃'],armor:['重装甲アーマー',6,'体力300と専用LMGを身につける。倒れるまで有効']};
+const DEF={rush:['shira',['kite','msl','hawk'],'nade','flash'],snipe:['enrai',['kite','ims','armor'],'nade','flash'],sneak:['yogiri',['kite','ims','hawk'],'c4','mark'],tank:['mrstd',['msl','ship','armor'],'nade','conc'],flag:['otsu',['kite','ims','ship'],'c4','mark'],aid:['shira',['kite','ims','ship'],'nade','conc'],revo:['kosuzu',['msl','hawk','armor'],'c4','flash']};
+const gear=(m,c)=>{const d=DEF[c],ks=[];for(const k of[m.k0,m.k1,m.k2].map((k,i)=>KS[k]?k:d[1][i]))ks.push(ks.includes(k)?Object.keys(KS).find(q=>!ks.includes(q)&&![m.k0,m.k1,m.k2].includes(q)):k);return{w:WPN[m.w]?m.w:d[0],ks,l:LET[m.l]?m.l:d[2],t:TAC[m.t]?m.t:d[3]}},ARM={n:'重装甲専用LMG',k:'LMG',rng:[2,2,1],adj:[1,1,1],mob:-1,t:'重装甲アーマーの専用武器'},mh=u=>u.jug?300:CLS[u.cls].hp,ksOf=u=>u.ks||DEF[u.cls][1],wp=u=>u.jug?ARM:WPN[u.w]||WPN[DEF[u.cls][0]],mobOf=u=>CLS[u.cls].mob+wp(u).mob+(G.event===2?2:0);
+const MEM=[['meriyakun','rush','#ff8a3d'],['gracilis000','flag','#4aa564'],['hsriaf','sneak','#5a4a9c'],['gtumaibo','tank','#5d7683'],['ガチさん','snipe','#f2b61f'],['motton','aid','#ef7fa9'],['Ten revolution','revo','#1fa3b5']];
+const BOT=[['モチ丸','rush'],['ダルマ','tank'],['ミカン','flag'],['カドマツ','snipe'],['コタツ','aid'],['シシマイ','sneak'],['ソバ蔵','rush']];
+const MAPS=[{n:'大学旧館',a:2,fl:['#c89a63','#bf9059'],w:['#7a4427','#a8663c'],h:['...#......','...#.o.#..','.......#..','...o...#.o','.#....o...','.#.##.....','......#...','..o...#.o.','#..#....#.','...#.o..#.','.......o..']},
+{n:'雪の湯の町',a:8,fl:['#8fb0b8','#86a7b0'],w:['#4d3a3a','#f4f9fa'],h:['..........','..##.o.##.','..##...##.','.....o....','#.o....#..','....##....','..o....#..','...o.o...o','.#......#.','.#.....o#.','.....#....']},
+{n:'年の瀬市場',a:5,fl:['#b7a58c','#ae9b81'],w:['#8a5a33','#e8604c'],h:['.....o....','.#.##.##.#','.#.##.##.#','......o...','..o.....o.','......#...','..o.....o.','......o...','.#.##.##.#','.#.##.##.#','.....o....']},
+{n:'終電の駅',a:1,fl:['#a9a49c','#a19c93'],w:['#38505f','#d9e2e4'],h:['..........','......o..#','.##.......','.....####.','.o........','..##.o....','..........','####..###.','.......o..','.o.##.....','......o..#']},
+{n:'冬の遊園地',a:7,fl:['#c9a2a0','#c19896'],w:['#5b3b6b','#f0c94a'],h:['....#.....','.##...o.#.','.#...##...','...o......','.....#..o.','.#o.......','.#....#...','.........#','.#....o..#','...##.....','.o......o.']},
+{n:'酒蔵通り',a:3,fl:['#8d8078','#867970'],w:['#4a2f25','#efe6d6'],h:['...o...#..','.#...#.#..','.#...#...o','.....o.#..','.#.....#..','.##.##....','.....#.o..','.o.......#','...##.#...','.#....#.#.','.#..o.....']}];
+const grids=MAPS.map(m=>Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x<9?m.h[y][x]:x>9?m.h[10-y][18-x]:m.h[Math.min(y,10-y)][9])));
+const EV=[['静かな夜','特になし'],['吹雪','遠距離の命中-1'],['追い風','移動+2'],['差し入れ','全員の体力が全回復'],['お年玉','B旗の得点が2倍'],['手榴弾の配給','全員に1個補充']];
+const NEED=4,TN=['紅組','白組'],FN='ABC',ITEM=Object.fromEntries(Object.entries(KS).map(([k,v])=>[k,v[0]]));
+let G=null,cfg={map:0,m:MEM.map((m,i)=>({name:m[0],s:i<6?'0':'x'}))},busy=false,mode=null,wait=330,sound=true,ac=null,run=0,undo=null;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const sleep=ms=>wait?new Promise(r=>setTimeout(r,ms)):0;
+function beep(f,d=.08,type='square',v=.05){if(!sound||!wait)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*.6),ac.currentTime+d);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
+// ---- ボイス:読み上げ+吹き出し
+const VO={tac:['フラッシュ・コンカッション','フラッシュいきまぁす / まぶしいの、いくよぉ / くらくらしてどうぞ'],mark:['戦術マーカー','ここ、キープで / また帰ってきまぁす'],c4:['C4設置','仕掛けましたぁ / 踏まないでね'],boom:['C4起爆','ぽちっとな / どっかーん'],nade:['グレネード','グレネードいきまぁす / そぉい、投げまぁす / 足元、失礼しまぁす'],walk:['移動','ぞばぞば / ぞばぞばぞばぞば / はいはい通りまぁす'],kill:['撃破','いただきましたぁ / はい、おつかれぇ / 見えてたよぉ'],down:['やられ','うそぉん / そこにいたの? / あ、終わった'],hit:['命中','当たったぁ / 手ごたえあり'],miss:['外れ','今の入ったでしょ / 指がすべった'],cap:['旗取り','旗、もらいまぁす / ここ、うちの土地ね'],watch:['キャンプ','ここで待ってまぁす / 来るなら来い'],item:['キルストリーク','とっておき、いきまぁす / 出し惜しみなし'],guts:['気合い','もう一回! / 気合いだぁ']};
+const TONE={rush:[1.25,1.3],snipe:[.75,.95],sneak:[1.05,1.45],tank:[.45,.85],flag:[.95,1.1],aid:[1.5,1.1],revo:[.65,1.25]};
+let voice=true,bt=0;const lines=k=>(cfg.vo?.[k]??VO[k][1]).split(/[\/／]/).map(x=>x.trim()).filter(Boolean);
+function yell(u,k,p=1){const sh=vis(u);if(!wait||Math.random()>p)return;const l=lines(k);if(!l.length)return;const t=l[rnd(l.length)],g=$('gb');
+ if(g&&sh){const w=Math.min(300,[...t].length*17+26),x=Math.max(4,Math.min(908-w,u.x*C+24-w/2)),up=u.y>0,y=up?u.y*C-42:u.y*C+62,cx=u.x*C+24;g.innerHTML=`<path d="M${cx-8} ${up?y+33:y+3}h16l-8 ${up?12:-12}z" fill="#fff" stroke="#231815" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="36" rx="14" fill="#fff" stroke="#231815" stroke-width="2.5"/><path d="M${cx-6} ${up?y+33:y+3}h12" stroke="#fff" stroke-width="4"/><text x="${x+w/2}" y="${y+24}" text-anchor="middle" font-size="16" font-weight="800" fill="#231815" ${[...t].length>16?`textLength="${w-20}" lengthAdjust="spacingAndGlyphs"`:''}>${esc(t)}</text>`;clearTimeout(bt);bt=setTimeout(()=>{g.innerHTML=''},1500)}
+ if(voice)try{const q=speechSynthesis,m=new SpeechSynthesisUtterance(t),v=q.getVoices().filter(v=>v.lang.startsWith('ja'));m.lang='ja-JP';if(v.length)m.voice=v[u.id%v.length];[m.pitch,m.rate]=TONE[u.cls];q.cancel();q.speak(m)}catch{}}
+// ---- 気合い:振り直しの割り込み
+function ask(t,o){return new Promise(res=>{const d=document.createElement('div');d.className='ask';d.innerHTML=`<p>${t}</p>${o.map(([l],i)=>`<button data-k="${i}" class="${i?'':'go'}">${l}</button>`).join('')}`;$('tray').append(d);d.querySelector('button').focus();d.onclick=e=>{const b=e.target.closest('button');if(b){d.remove();res(o[b.dataset.k][1])}}})}
+async function guts(u,o){const g=G.guts??=[1,1];if(g[u.team]<1)return false;const yes=u.human?await ask(`${esc(u.name)} 体力${u.hp}、相手 体力${o.hp}。気合いで残りの命中を上げますか?(${TN[u.team]} 残り${g[u.team]})`,[['気合いで命中+1',true],['温存する',false]]):Math.random()<(u.hp<o.hp?.6:.2);if(yes){g[u.team]--;say(`${u.name}が気合いを入れた`);yell(u,'guts')}return yes}
+// ---- 盤の計算
+const at=(x,y)=>x<0||y<0||x>=W||y>=H?'#':grids[G.map][y][x],live=t=>G.units.filter(u=>!u.dead&&(t==null||u.team===t)),occ=(x,y)=>G.units.find(u=>!u.dead&&u.x===x&&u.y===y);
+const dist=(a,b)=>Math.round(Math.hypot(a.x-b.x,a.y-b.y)),inZone=(u,f)=>Math.abs(u.x-f.x)<2&&Math.abs(u.y-f.y)<2,zoneOf=u=>G.flags.find(f=>inZone(u,f)),D4=[[1,0],[-1,0],[0,1],[0,-1]];
+function ray(a,b){const n=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))*6;for(let i=1;i<n;i++){const x=Math.round(a.x+(b.x-a.x)*i/n+1e-6),y=Math.round(a.y+(b.y-a.y)*i/n+1e-6);if(at(x,y)==='#')return false}return true}
+const see=(a,b)=>ray(a,b)||ray(b,a);
+// 視界:G.fog 0=全部見える 1=隠す 2=隠す+交代画面
+const visTo=(u,t)=>u.team===t||!G.fog||(G.scan?.[t]>0)||G.eye===t||live(t).some(v=>see(v,u));
+const view=()=>{const h=[0,1].map(t=>G.units.some(u=>u.team===t&&u.human));return !h[0]&&!h[1]?null:h[0]&&h[1]?(G.fog===2?G.shown??-1:G.turn):h[0]?0:1};
+const vis=u=>{const v=view();return v===null||v>=0&&visTo(u,v)};
+const known=t=>live(1-t).filter(v=>visTo(v,t));
+function bfs(sx,sy,max,team){const m={},q=[[sx,sy]];m[sx+','+sy]={d:0,p:null};while(q.length){const [x,y]=q.shift(),k=x+','+y;if(m[k].d>=max)continue;for(const [i,j] of D4){const a=x+i,b=y+j,n=a+','+b;if(m[n]||at(a,b)!=='.')continue;const o=team!=null&&occ(a,b);if(o&&o.team!==team&&visTo(o,team))continue;m[n]={d:m[k].d+1,p:k};q.push([a,b])}}return m}
+const blocked=(u,f)=>live(1-u.team).filter(v=>inZone(v,f)).length>=1+live(u.team).filter(v=>v.id!==u.id&&inZone(v,f)).length;
+function pathTo(m,k){const p=[];while(m[k].p){p.unshift(k.split(',').map(Number));k=m[k].p}return p}
+function cover(t,a){const dx=a.x-t.x,dy=a.y-t.y,s=Math.sign;if(Math.max(Math.abs(dx),Math.abs(dy))<2)return 0;const c=[];if(Math.abs(dx)*2>=Math.abs(dy))c.push([s(dx),0]);if(Math.abs(dy)*2>=Math.abs(dx))c.push([0,s(dy)]);return c.some(([i,j])=>(i||j)&&at(t.x+i,t.y+j)!=='.')?2:0}
+const band=(a,t)=>{const d=dist(a,t);return d<=3?0:d<=7?1:2},rear=(a,t)=>t.fx*(a.x-t.x)+t.fy*(a.y-t.y)<0;
+function mods(a,t,first,camp){const d=dist(a,t),b=band(a,t),Z=wp(a),A=[],D=[],nw=first&&!camp&&G.sel===a.id,v=Z.adj[b];
+ if(v)A.push(['武器',v]);if(b===2&&G.event===1)A.push(['吹雪',-1]);if(nw&&!G.moved&&(a.cls==='snipe'||Z.still))A.push(['据え撃ち',1]);if(nw&&G.moved&&Z.hip)A.push(['勢い',1]);if(camp&&Z.nw)A.push(['待ち伏せ',1]);if(Z.zone&&zoneOf(a))A.push(['旗の守り',1]);
+ if(a.fl)A.push(['目くらみ',-2]);if(a.sp)A.push(['制圧',-1]);
+ const cv=cover(t,a)>0;if(cv&&!Z.pen)D.push(['遮蔽',1]);if(t.cc)D.push(['ふらつき',-1]);if(wp(t).shield&&!rear(a,t))D.push(['盾',1]);
+ const sum=l=>l.reduce((s,x)=>s+x[1],0);return{A,D,n:sum(A)-sum(D),cv}}
+// 片方の射撃性能をまとめる
+function gun(a,t,first,camp){const m=mods(a,t,first,camp),q=CAT[wp(a).k],b=band(a,t);return{m,need:q.need[b]-m.n,dmg:q.dmg[b],iv:q.iv,low:wp(a).low||0,six:wp(a).six,crit:wp(a).crit,revo:a.cls==='revo'}}
+function shot(g,up=0){let v=rnd(6)+1;if(g.low&&v<g.low)v=rnd(6)+1;if(g.revo&&v===1)v=6;const h=v===6||v>1&&v+up>=g.need;return{v,h,d:h?Math.round(g.dmg*(g.six&&v===6?2:1)*(g.crit&&v+up-g.need>=2?1.5:1)):0}}
+// 撃たれた側が撃ち返すまでの拍数
+const lag=(a,t)=>(rear(a,t)?a.cls==='sneak'?3:2:0)+(wp(a).quiet?1:0)+(t.fl?2:0),REACT=[0,5,4,4,3,3,2];
+function est(a,t,n){const A=gun(a,t,true),B=gun(t,a,false),l=lag(a,t);let w=0,x=0;for(let i=0;i<n;i++){let ha=a.hp,ht=t.hp;const d=Math.min(8,Math.max(1,REACT[rnd(6)+1]+l));for(let k=0;k<10&&ha>0&&ht>0;k++){if(k%A.iv===0)ht-=shot(A).d;if(ht>0&&k>=d&&(k-d)%B.iv===0)ha-=shot(B).d}if(ht<=0)w++;if(ha<=0)x++}return{w:w/n,x:x/n}}
+const targets=a=>live(1-a.team).filter(t=>see(a,t));
+// ---- 絵
+function sprite(u,big){const c=u.team?'#fffaf0':'#d9283f',k='#231815',h=u.col||(u.team?'#c9b48a':'#8d1427'),ang=Math.atan2(u.fy,u.fx)*57.3;
+ const hat={rush:`<path d="M-12-14q12-14 24 0z" fill="${h}"/><rect x="-13" y="-16" width="26" height="5" rx="2" fill="${k}"/>`,snipe:`<path d="M-15-13q15-6 30 0l-6-4q-9-14-18 0z" fill="${h}"/>`,sneak:`<path d="M-12-6q0-18 12-18t12 18l-4-5h-16z" fill="${h}"/><path d="M10-15l9-4-2 8z" fill="${h}"/>`,tank:`<path d="M-14-7v-6q2-13 14-13t14 13v6h-5v-6h-18v6z" fill="${h}"/><circle cy="-22" r="2.5" fill="#fff"/>`,flag:`<path d="M-12-13q12-12 24 0z" fill="${h}"/><path d="M0-19v-13l11 4-11 4" fill="${h}" stroke="${k}"/>`,aid:`<path d="M-12-12q0-13 12-13t12 13z" fill="${h}"/><path d="M-4-18h8M0-22v8" stroke="#fff" stroke-width="3"/>`,revo:`<path d="M-15-13q2-12 15-12 13 0 15 7l-6 5z" fill="${h}"/><circle cx="-4" cy="-18" r="3" fill="#ffd43b"/>`}[u.cls]+(u.jug?`<path d="M-15-8q-1-18 15-18t15 18l-6-5h-18z" fill="#8d1427"/><path d="M-4-25q-13-3-12-15 5 9 16 11 11-2 16-11 1 12-12 15z" fill="#ffd43b"/>`:'');
+ return `<ellipse cy="17" rx="15" ry="5" fill="#0005"/><g stroke="${k}" stroke-width="1.6" stroke-linejoin="round"><path d="M-7 10v7M7 10v7" stroke-width="5"/><path d="M-11 13q-2-17 11-17t11 17z" fill="${u.jug?'#6b4a1f':c}"/>${u.jug?`<path d="M-12 1h24M-13 7h26" stroke="${c}" stroke-width="4"/>`:''}<path d="M4-3q8 2 7 16h-6z" fill="#0002" stroke="none"/><circle cy="-10" r="10.5" fill="#f6cfa4"/><path d="M-4-9v3M4-9v3" stroke-width="2.4" stroke-linecap="round"/>${hat}<g transform="translate(0 5) rotate(${big?0:ang})"><path d="M4-3h${{SR:21,MR:19,LMG:18,AR:16,SG:14,SMG:11,盾:9}[wp(u).k]}v3h-9l-2 5h-4z" fill="#4b545a"/></g></g>`}
+const tint=(x,y,c,a)=>`<rect x="${x*C+1}" y="${y*C+1}" width="${C-2}" height="${C-2}" rx="7" fill="${c}" opacity="${a}"/>`;
+function mapArt(i){const m=MAPS[i],g=grids[i];let s='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)s+=`<rect x="${x*C}" y="${y*C}" width="${C}" height="${C}" fill="${m.fl[(x+y)%2]}"/>`;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x*C,Y=y*C,c=g[y][x];if(c==='.')continue;s+=`<path d="M${X+4} ${Y+C}h${C}l7 7h-${C}z" fill="#0003"/>`;
+  if(c==='#'){s+=`<rect x="${X}" y="${Y-6}" width="${C}" height="${C+6}" fill="${m.w[0]}"/><rect x="${X}" y="${Y-6}" width="${C}" height="31" fill="${m.w[1]}"/><rect x="${X}" y="${Y-6}" width="${C}" height="3" fill="#fff5"/>`;
+   if(i===0)s+=['#d8b24a','#b6433b','#4d8076','#e8dcc0','#70518a'].map((q,n)=>`<rect x="${X+4+n*8}" y="${Y+28+n%2*2}" width="7" height="${17-n%2*2}" fill="${q}"/>`).join('');
+   if(i===1)s+=`<path d="M${X} ${Y+24}q6 8 12 0t12 0 12 0 12 0z" fill="${m.w[1]}"/><rect x="${X+16}" y="${Y+32}" width="16" height="12" fill="#ffd98a"/><path d="M${X+24} ${Y+32}v12" stroke="#4d3a3a" stroke-width="2"/>`;
+   if(i===2)s+=`<path d="M${X+12} ${Y-6}h12v31h-12zM${X+36} ${Y-6}h12v31h-12z" fill="#fff3df"/><circle cx="${X+14}" cy="${Y+37}" r="5" fill="#f59b2d"/><circle cx="${X+25}" cy="${Y+37}" r="5" fill="#f59b2d"/><circle cx="${X+36}" cy="${Y+37}" r="5" fill="#7fae4b"/>`;
+   if(i===3)s+=`<rect x="${X}" y="${Y+27}" width="${C}" height="4" fill="#e0752d"/><rect x="${X+5}" y="${Y+33}" width="16" height="9" rx="2" fill="#ffe9a8"/><rect x="${X+27}" y="${Y+33}" width="16" height="9" rx="2" fill="#ffe9a8"/>`;
+   if(i===4)s+=`<path d="M${X} ${Y-6}l24 15-24 16zM${X+48} ${Y-6}l-24 15 24 16z" fill="#e2647d"/>`+[8,24,40].map(q=>`<circle cx="${X+q}" cy="${Y+35}" r="4" fill="#ffe9a8"/>`).join('');
+   if(i===5)s+=`<path d="M${X} ${Y+3}h48M${X} ${Y+13}h48" stroke="#b9ab96" stroke-width="2"/><circle cx="${X+24}" cy="${Y+35}" r="8" fill="#b98146" stroke="#efe6d6" stroke-width="2"/>`}
+  else s+=i===1?`<path d="M${X+3} ${Y+44}q1-26 16-23 14-7 20 7 8 3 6 16z" fill="#f7fbfc"/><path d="M${X+3} ${Y+44}q20-8 42 0z" fill="#c4d8de"/>`:`<rect x="${X+5}" y="${Y+14}" width="38" height="29" rx="3" fill="${i?'#a8713e':'#8b5a34'}"/><rect x="${X+5}" y="${Y+10}" width="38" height="15" rx="3" fill="${i?'#d59c5f':'#dcb27c'}"/><path d="M${X+9} ${Y+34}h30" stroke="#0003" stroke-width="3"/>`}
+ return s}
+const flagXY=i=>{const a=MAPS[i].a;return[[4,a],[9,5],[14,10-a]]};
+function flagArt(f,i){const c=f.own<0?'#8f9a9c':f.own?'#fffaf0':'#d9283f',x=f.x*C,y=f.y*C,lead=f.prog[0]>f.prog[1]?0:1,p=f.prog[lead];return `<rect x="${x-C+3}" y="${y-C+3}" width="${C*3-6}" height="${C*3-6}" rx="14" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="4" stroke-dasharray="14 7"/><ellipse cx="${x+24}" cy="${y+42}" rx="10" ry="4" fill="#0004"/><path d="M${x+22} ${y+42}V${y-30}h4V${y+42}z" fill="#3b2a20"/><path d="M${x+26} ${y-28}q12-7 20 0t18-1v27q-10 7-18 1t-20 0z" fill="${c}" stroke="#231815" stroke-width="2"/><text x="${x+45}" y="${y-8}" text-anchor="middle" font-size="22" font-weight="800" fill="${f.own===0?'#fff':'#231815'}">${FN[i]}</text>`+(p?`<rect x="${x-20}" y="${y+C+30}" width="88" height="11" rx="5" fill="#231815"/><rect x="${x-18}" y="${y+C+32}" width="${84*Math.min(p,NEED)/NEED}" height="7" rx="3" fill="${lead?'#fffaf0':'#ff4a60'}"/>`:'')}
+const die=(n,c,roll)=>`<svg class="die${roll?' roll':''}" viewBox="0 0 60 60" aria-label="${n}"><rect x="3" y="5" width="54" height="53" rx="12" fill="#0006"/><rect x="3" y="2" width="54" height="53" rx="12" fill="${c?'#fffaf0':'#d9283f'}"/>${[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][n].map(i=>`<circle cx="${15+i%3*15}" cy="${13+(i/3|0)*15}" r="${n===1?8:5}" fill="${c?(n===1?'#d9283f':'#231815'):'#fff'}"/>`).join('')}</svg>`;
+async function roll(teams,txt,fin){const r=teams.map(()=>rnd(6)+1);if(wait){for(let i=0;i<4;i++){$('tray').innerHTML=teams.map(t=>die(rnd(6)+1,t,1)).join('')+`<span>${txt}</span>`;beep(300+rnd(300),.03);await sleep(70)}$('tray').innerHTML=teams.map((t,i)=>die(r[i],t)).join('')+`<span>${fin(r)}</span>`;await sleep(wait*(teams.length>1?2.2:1.3))}return r}
+function draw(){const s=$('bd');s.innerHTML=`<g>${mapArt(G.map)}</g><g id="gf"></g><g id="gfog" fill="#0a1f2b" opacity=".5" pointer-events="none"></g><g id="gh"></g><g id="gt"></g><g id="gx" pointer-events="none"></g><g id="gsky" pointer-events="none" opacity=".92"></g><g id="gb" pointer-events="none"></g>`;G.units.forEach(mk);paint()}
+function mk(u){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','tok');g.id='t'+u.id;g.dataset.u=u.id;$('gt').append(g)}
+function paint(){if(!wait)return;const V=view(),su=G.units[G.sel],u=su&&vis(su)?su:null;
+ $('gf').innerHTML=G.flags.map(flagArt).join('')+(G.c4||[]).filter(c=>V===null||!G.fog||G.units[c.u].team===V||V>=0&&live(V).some(v=>dist(v,c)<=3&&see(v,c))).map(c=>{const X=c.x*C,Y=c.y*C,t=G.units[c.u].team;return `<rect x="${X-C+5}" y="${Y-C+5}" width="${C*3-10}" height="${C*3-10}" rx="10" fill="none" stroke="#ff7a1a" stroke-width="2.5" stroke-dasharray="3 7"/><rect x="${X+11}" y="${Y+16}" width="26" height="19" rx="3" fill="#d8cfae" stroke="#231815" stroke-width="2"/><path d="M${X+11} ${Y+22}h26" stroke="${t?'#fffaf0':'#d9283f'}" stroke-width="5"/><circle cx="${X+31}" cy="${Y+30}" r="3" fill="#ff3b30"/>`}).join('')+(G.ims||[]).filter(c=>V===null||!G.fog||G.units[c.u].team===V||V>=0&&live(V).some(v=>dist(v,c)<=4&&see(v,c))).map(c=>{const X=c.x*C+24,Y=c.y*C+24;return `<circle cx="${X}" cy="${Y}" r="118" fill="none" stroke="#ffd43b" stroke-width="2.5" stroke-dasharray="3 8"/><path d="M${X-18} ${Y+14}l8-12M${X+18} ${Y+14}l-8-12" stroke="#231815" stroke-width="4"/><rect x="${X-14}" y="${Y-10}" width="28" height="20" rx="5" fill="${G.units[c.u].team?'#fffaf0':'#d9283f'}" stroke="#231815" stroke-width="2"/><circle cx="${X}" cy="${Y}" r="5" fill="#ffd43b" stroke="#231815" stroke-width="2"/><text x="${X}" y="${Y+34}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" stroke="#231815" stroke-width="3" paint-order="stroke">残${c.n}</text>`}).join('')+G.units.filter(u=>u.mk&&(V===null||!G.fog||u.team===V||V>=0&&live(V).some(v=>see(v,u.mk)))).map(u=>{const X=u.mk.x*C,Y=u.mk.y*C;return `<path d="M${X+12} ${Y+42}l12-9 12 9z" fill="#231815"/><path d="M${X+24} ${Y+36}q-9-9 0-22 9 13 0 22z" fill="${u.team?'#fffaf0':'#ff4a60'}" stroke="#231815" stroke-width="2"/>`}).join('');
+ for(const v of G.units){const g=$('t'+v.id);if(!g)continue;g.style.display=v.dead||!vis(v)?'none':'';g.style.transform=`translate(${v.x*C+24}px,${v.y*C+25}px)`;g.style.opacity=v.done&&!v.watch?.68:1;
+  g.innerHTML=(v.id===G.sel?'<ellipse cy="15" rx="22" ry="11" fill="none" stroke="#ffd43b" stroke-width="4"/>':'')+sprite(v)+`<rect x="-22" y="-16" width="6" height="32" rx="2" fill="#231815"/><rect x="-21" y="${15-30*v.hp/mh(v)}" width="4" height="${30*v.hp/mh(v)}" fill="${v.hp>60?'#4fd06b':v.hp>30?'#ffd43b':'#ff5a4a'}"/>`+(v.fl||v.cc?`<g stroke="#231815"><circle cx="-7" cy="-29" r="4" fill="${v.fl?'#fff':'#8fd3ff'}"/><circle cx="5" cy="-32" r="4" fill="${v.cc?'#8fd3ff':'#fff'}"/></g>`:'')+(v.watch?'<path d="M10-24q8-8 16 0-8 8-16 0z" fill="#ffd43b" stroke="#231815"/><circle cx="18" cy="-24" r="2.5" fill="#231815"/>':'')+`<text y="30" text-anchor="middle" font-size="12.5" font-weight="800" fill="${v.team?'#231815':'#fff'}" stroke="${v.team?'#fffaf0':'#6e0f1f'}" stroke-width="3.5" paint-order="stroke">${esc([...v.name].slice(0,6).join(''))}</text>`}
+ if(G.fog&&V!==null){const E=V<0?[]:live(V);let q='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!E.some(e=>see(e,{x,y})))q+=`<rect x="${x*C}" y="${y*C}" width="${C+.5}" height="${C+.5}"/>`;$('gfog').innerHTML=q}else $('gfog').innerHTML='';
+ $('gsky').innerHTML=!G.pend||!su?'':G.pend.k==='ship'?`<g transform="translate(630 26)" stroke="#231815" stroke-width="3" stroke-linejoin="round"><path d="M96 38l-22-34h26l44 34zM96 62l-22 40h26l44-40z" fill="#7d8b8f"/><path d="M8 50q4-16 40-18h140q34 2 44 18-10 16-44 18h-140q-36-2-40-18z" fill="${su.team?'#fffaf0':'#d9283f'}"/><path d="M12 48l-10-30h18l24 18z" fill="#7d8b8f"/><path d="M196 40q18 2 24 9h-24z" fill="#bfe6ee"/><path d="M92 68v14M122 68v18M152 68v14" stroke-width="7"/><path d="M60 50h110" stroke="#ffd43b" stroke-width="5"/></g>`:G.pend.k==='hawk'?`<g transform="translate(720 40)" stroke="#231815" stroke-width="3" stroke-linejoin="round"><path d="M14 16l92 60M106 16l-92 60" stroke-width="8"/><rect x="38" y="28" width="44" height="36" rx="12" fill="${su.team?'#fffaf0':'#d9283f'}"/><circle cx="60" cy="48" r="9" fill="#bfe6ee"/><g fill="#ffd43b"><ellipse cx="14" cy="14" rx="22" ry="6"/><ellipse cx="106" cy="14" rx="22" ry="6"/><ellipse cx="14" cy="76" rx="22" ry="6"/><ellipse cx="106" cy="76" rx="22" ry="6"/></g></g>`:'';
+ let h='';if(u&&!busy){if(mode==='move')for(const k in G.reach)if(!(o=>o&&visTo(o,u.team))(occ(...k.split(',').map(Number)))){const [x,y]=k.split(',').map(Number);h+=`<g class="cell" data-c="${k}">${tint(x,y,'#ffd43b',.55)}</g>`}
+  if(['nade','ims','tac','strike'].includes(mode))for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(at(x,y)!=='#'&&dist(u,{x,y})<=reach4(mode,u))h+=`<g class="cell" data-c="${x},${y}">${tint(x,y,'#ff7a1a',.4)}</g>`}
+ $('gh').innerHTML=h;let x='';if(u&&!busy&&mode==='shoot')for(const t of targets(u)){const o=est(u,t,300);x+=`<circle cx="${t.x*C+24}" cy="${t.y*C+22}" r="25" fill="none" stroke="#ffd43b" stroke-width="4"/><rect x="${t.x*C-3}" y="${t.y*C-24}" width="54" height="21" rx="8" fill="#231815"/><text x="${t.x*C+24}" y="${t.y*C-8}" text-anchor="middle" font-size="15" font-weight="800" fill="#ffd43b">${Math.round(o.w*100)}%</text>`}
+ $('gx').innerHTML=x;
+ for(const t of[0,1]){$('s'+t).textContent=G.score[t];$('b'+t).style.width=Math.min(100,G.score[t]/G.target*100)+'%'}
+ $('rnd').textContent=`ラウンド${G.round} / ${G.target}点先取`;$('ev').textContent=`気合い 紅${(G.guts||[1])[0]} 白${(G.guts||[1,1])[1]}`+(G.party?' / '+EV[G.event].join(':'):'');
+ $('log').innerHTML=G.log.filter(l=>typeof l==='string'||V===null||l.m[V]).map(l=>`<div>${esc(l.t??l)}</div>`).join('');ctl(u)}
+const sg=n=>n<0?n:'+'+n;
+function ctl(u){const mine=G.units.filter(v=>v.team===G.turn&&v.human&&!v.done&&!v.dead),b=(id,t,on,c='')=>`<button data-a="${id}" class="${c}" ${on?'':'disabled'} aria-pressed="${mode===id}">${t}</button>`;
+ if(!u||!u.human){$('ctl').innerHTML=mine.length&&!busy&&!u?`<h2>${TN[G.turn]}の番</h2><p class="hint" style="margin:6px 0 10px">動かす人を選んでください</p><div class="chips">${mine.map(v=>`<button data-u="${v.id}">${esc(v.name)}</button>`).join('')}</div>`:`<h2>${TN[G.turn]}の番</h2><p class="hint">${u?esc(u.name)+'(CPU)が行動中':busy&&G.sel>=0?'見えない敵が動いている…':'進行中'}</p>`;return}
+ if(G.pend){$('ctl').innerHTML=`<h2>${ITEM[G.pend.k]} 残り${G.pend.n}発</h2><p class="hint" style="margin:6px 0 10px">盤全体が見えています。落とす場所をクリック。周囲3×3マスに当たります。</p><div class="acts">${b('stop','撃ち終える',!busy,'wide')}</div>`;return}
+ const c=CLS[u.cls],f=zoneOf(u),foe=f&&blocked(u,f),can=f&&!foe&&f.own!==u.team,free=!busy;
+ $('ctl').innerHTML=`<div class="who"><svg viewBox="-26 -34 56 60">${sprite(u,1)}</svg><div><b>${esc(u.name)}</b><div class="hint">体力 ${u.hp}/${mh(u)}<br>${c.n}:${c.t}<br>${wp(u).n} ${wp(u).t}<br>${wtext(wp(u))}${u.fl?'<br><b>目くらみ:命中-2</b>':''}${u.cc?'<br><b>ふらつき:移動半減、守備-1</b>':''}<br><b>連続 ${u.streak}</b> ${ksOf(u).map(k=>`${ITEM[k]}${KS[k][1]}`).join('、')}</div></div></div><div class="acts">
+ ${G.roll?b('move',`移動 残り${G.moved?0:G.roll}マス`,free&&!G.moved,'wide'):b('roll',`移動ダイス(1個+${mobOf(u)})`,free,'wide go')}
+ ${b('shoot','撃つ',free&&!G.acted&&targets(u).length)}${b('cap',foe?'旗(敵が妨害中)':'旗を取る',free&&!G.acted&&can)}${b('nade',u.l==='c4'?'C4を設置':'グレネード',free&&!G.acted&&u.nade)}${b('watch','キャンプ',free&&!G.acted&&!G.moved)}
+ ${b('tac',TAC[u.t]?.[0]||'タクティカル',free&&u.tac&&TAC[u.t],'wide')}${bombs(u).length?b('det','C4を起爆',free,'wide go'):''}
+ ${[...new Set(u.items)].map(i=>b(i,ITEM[i]+'を使う',free,'wide go')).join('')}
+ ${undo?b('undo','移動を戻す',free):''}${!G.roll&&!G.acted?b('back','人を選び直す',free):''}${b('end','番を終える',free,'wide')}</div>`+(mode==='shoot'?'<p class="hint" style="margin-top:8px">盤の敵をクリック。数字は撃ち合いで倒せる見込みです。</p>':mode==='move'||['nade','ims','tac','strike'].includes(mode)?'<p class="hint" style="margin-top:8px">色のついたマスをクリック。</p>':'')}
+const say=(t,u)=>{G.log.unshift(u?{t,m:[0,1].map(i=>visTo(u,i))}:t);G.log.length=Math.min(G.log.length,60)};
+async function boomFx(x,y,r,c='#ff7a1a'){if(!wait)return;$('gx').innerHTML=`<circle cx="${x*C+24}" cy="${y*C+24}" r="${r}" fill="${c}" opacity=".65"/><circle cx="${x*C+24}" cy="${y*C+24}" r="${r*.55}" fill="#fff2b0"/>`;beep(120,.3,'sawtooth',.09);await sleep(260);$('gx').innerHTML=''}
+// ---- 行動
+function point(u){if(G.nop)return;u.streak++;u.best=Math.max(u.best,u.streak);const l=ksOf(u);for(const k of l)if(KS[k][1]===u.streak){u.items.push(k);say(`${u.name}、${u.streak}連続!「${ITEM[k]}」を獲得`);beep(700,.25,'triangle',.08)}if(u.streak>=Math.max(...l.map(k=>KS[k][1])))u.streak=0}
+function hurt(t,n,by){t.hp-=n;if(wait)$('t'+t.id)?.classList.add('hit');setTimeout(()=>$('t'+t.id)?.classList.remove('hit'),400);if(t.hp>0)return false;t.dead=true;t.hp=0;t.jug=false;t.fl=t.cc=t.sp=false;G.c4=(G.c4||[]).filter(c=>c.u!==t.id);const kd=Math.random()<.5;yell(kd||by.dead?t:by,kd||by.dead?'down':'kill');t.d++;t.watch=false;if(t.cls!=='aid')t.streak=0;by.k++;say(`${by.name}が${t.name}を撃破`);if(!by.dead){point(by);if(by.cls==='rush')by.hp=Math.min(mh(by),by.hp+50)}return true}
+const sfx={MR:[190,.14],SMG:[420,.05],AR:[300,.07],LMG:[210,.09],SR:[140,.28],SG:[110,.2],盾:[360,.08]};
+async function fire(a,t,camp){
+ if(!camp&&t.watch&&!rear(a,t)&&a.cls!=='sneak'){t.watch=wp(t).twice&&t.watch===true?1:false;say(`待ち構えていた${t.name}が先に撃った`);[a,t]=[t,a];camp=true}
+ a.fx=Math.sign(t.x-a.x);a.fy=Math.sign(t.y-a.y);
+ const A=gun(a,t,true,camp),extra=lag(a,t),L=l=>l.map(x=>x[0]+(x[1]<0?'':'+')+x[1]).join(' ');if(wp(a).sup){t.sp=true;t.watch=false}
+ t.fx=-a.fx;t.fy=-a.fy;const B=gun(t,a,false),SH=[{u:a,g:A,l:[],up:0},{u:t,g:B,l:[],up:0}];
+ say(`${a.name}と${t.name}の撃ち合い(${['近','中','遠'][band(a,t)]}距離)`);
+ const [rr]=await roll([t.team],`${esc(t.name)}の反応`,q=>`${esc(t.name)}の反応:<b>${Math.min(8,Math.max(1,REACT[q[0]]+extra))}拍遅れ</b>`),d=Math.min(8,Math.max(1,REACT[rr]+extra));
+ const bar=S=>`<div class="du"><b>${esc(S.u.name)}</b><span class="hp"><i style="width:${Math.max(0,S.u.hp)/mh(S.u)*100}%"></i></span><em>${Math.max(0,S.u.hp)}</em><div class="sh">${S.l.map(q=>q?`<i class="${q.h?'h':''}">${q.v}</i>`:'<i class="w">…</i>').join('')}</div><small>${wp(S.u).n} 狙い目${Math.min(6,Math.max(2,S.g.need))}以上 ${L(S.g.m.A)}${S.g.m.D.length?' / 相手 '+L(S.g.m.D):''}</small></div>`,show=()=>{if(wait)$('tray').innerHTML=SH.map(bar).join('')};
+ for(let k=0;k<10&&!a.dead&&!t.dead;k++){
+  if(k===5)for(const S of[SH[1],SH[0]]){const o=S===SH[0]?t:a;if(await guts(S.u,o))S.up=1}
+  let line='';for(const S of SH){const me=S===SH[0],o=me?t:a,k2=me?k:k-d;if(S.u.dead||o.dead)continue;if(k2<0){S.l.push(null);continue}if(k2%S.g.iv)continue;
+   const q=shot(S.g,S.up);S.l.push(q);if(wait){const f=me?-5:5,mx=q.h?0:14-rnd(28);line+=`<path d="M${S.u.x*C+24} ${S.u.y*C+20+f}L${o.x*C+24+mx} ${o.y*C+20+f+mx}" stroke="${S.u.team?'#fffaf0':'#ff5a6e'}" stroke-width="${q.h?5:2}" ${q.h?'':'stroke-dasharray="6 7"'}/>`;beep(...sfx[wp(S.u).k],'sawtooth',.07)}
+   if(q.d)hurt(o,q.d,S.u)}
+  if(wait){paint();$('gx').innerHTML=line;show();await sleep(Math.max(45,wait*.5))}}
+ if(!a.dead&&!t.dead){say(`決着つかず。${a.name} 体力${a.hp}、${t.name} 体力${t.hp}`);yell(a,'miss',.6)}
+ else{const w=a.dead?t:a;if(wp(w).gz)G.guts[w.team]=Math.min(4,G.guts[w.team]+1)}
+ a.sp=false;t.sp=false;if(wait){$('gx').innerHTML='';paint();show();await sleep(wait*2.5)}}
+async function blast(u,x,y,tab,n){say(`${u.name}の${n}`);if(!G.pend)yell(u,n==='グレネード'?'nade':'boom');await sleep(G.pend?wait*.4:wait*2);await boomFx(x,y,72);{const l=(G.ims??=[]).filter(c=>G.units[c.u].team!==u.team&&near(c,{x,y}));if(l.length){G.ims=G.ims.filter(c=>!l.includes(c));say('自動迎撃地雷を爆破した')}}for(const t of live(1-u.team).filter(t=>Math.abs(t.x-x)<2&&Math.abs(t.y-y)<2)){const dm=q=>tab[Math.max(1,q-(t.jug?1:0)-(wp(t).shield?1:0))],[r]=await roll([u.team],`${n} → ${esc(t.name)}`,r=>`${esc(t.name)}に${dm(r[0])}ダメージ`);if(dm(r))hurt(t,dm(r),u)}paint()}
+const NT=[0,0,0,50,50,60,110],CT=[0,0,60,60,110,110,130],MT=[0,0,60,110,110,130,130],HT=[0,0,0,50,60,60,110],near=(v,o)=>Math.abs(v.x-o.x)<2&&Math.abs(v.y-o.y)<2,bombs=u=>(G.c4??=[]).filter(c=>c.u===u.id),reach4=(m,u)=>m==='strike'?99:m==='ims'?2:m==='nade'&&u.l==='c4'?3:6;
+async function lethal(u,x,y){u.nade=0;if(u.l==='c4'){(G.c4??=[]).push({u:u.id,x,y});yell(u,'c4');say(`${u.name}がC4を設置`,u);beep(900,.1);paint()}else await blast(u,x,y,NT,'グレネード')}
+async function detonate(u){for(const c of bombs(u)){G.c4=G.c4.filter(d=>d!==c);await blast(u,c.x,c.y,CT,'C4')}}
+async function tactical(u,x,y){u.tac=0;yell(u,u.t==='mark'?'mark':'tac');say(`${u.name}が${TAC[u.t][0]}を使った`,u.t==='mark'?u:null);if(u.t==='mark'){u.mk={x:u.x,y:u.y};beep(660,.2,'triangle');paint();return}
+ await sleep(wait);await boomFx(x,y,72,u.t==='flash'?'#ffffff':'#8fd3ff');for(const t of live(1-u.team).filter(t=>near(t,{x,y}))){const [r]=await roll([u.team],`${TAC[u.t][0]} → ${esc(t.name)}`,r=>r[0]>2?`<b>${esc(t.name)}に効いた!</b> ${TAC[u.t][1]}`:`${esc(t.name)}はこらえた`);if(r>2){t[u.t==='flash'?'fl':'cc']=true;t.watch=false}}paint()}
+async function doRoll(u){const c=mobOf(u),[r]=!vis(u)?[rnd(6)+1]:await roll([u.team],`${esc(u.name)}の移動`,r=>{const v=r[0];return `${esc(u.name)}は${v}+${c}で<b>${u.cc?Math.ceil((v+c)/2):v+c}マス</b>${u.cc?'(ふらつきで半減)':''}`});G.roll=u.cc?Math.ceil((r+c)/2):r+c;G.reach=bfs(u.x,u.y,G.roll,u.team)}
+async function walk(u,k){const p=pathTo(G.reach,k),seen=new Set(known(u.team).filter(t=>see(u,t)).map(t=>t.id));G.moved=true;if(p.length>2)yell(u,'walk',.6);let trig=false,safe=[u.x,u.y],stop=false;
+ for(const [x,y] of p){const bl=occ(x,y);if(bl&&bl.team!==u.team){trig=true;break}u.fx=x-u.x;u.fy=y-u.y;u.x=x;u.y=y;if(!occ2(u))safe=[x,y];if(wait){paint();if(vis(u)){beep(150,.03);await sleep(Math.min(130,wait/2))}}
+  for(const v of G.units)if(v.team!==u.team&&v.mk&&v.mk.x===x&&v.mk.y===y){v.mk=null;trig=true;say(`${u.name}が${v.name}の戦術マーカーを壊した`)}
+  if(u.cls!=='sneak')for(const w of live(1-u.team))if(w.watch&&!u.dead&&!w.dead&&see(w,u)){w.watch=wp(w).twice&&w.watch===true?1:false;trig=stop=true;seen.add(w.id);say(`キャンプ中の${w.name}が先に撃った`);await fire(w,u,true)}
+  if(u.dead||stop)break;
+  const nw=targets(u).filter(t=>!seen.has(t.id));if(nw.length){trig=true;nw.forEach(t=>seen.add(t.id));if(!G.acted){let go=null;if(u.human){if(wait)paint();const l=nw.slice(0,4);go=await ask(`${esc(u.name)}が敵を発見!`,[...l.map(t=>[`${esc(t.name)}を撃つ(倒せる見込み${Math.round(est(u,t,300).w*100)}%)`,t]),['撃たずに進む',null]])}else{const q=nw.map(t=>[t,est(u,t,60)]).sort((a,b)=>b[1].w-b[1].x-a[1].w+a[1].x)[0];if(q[1].w>=q[1].x)go=q[0]}
+   if(go){G.acted=true;await fire(u,go);break}}}}
+ if(!u.dead&&occ2(u))[u.x,u.y]=safe;
+ if(!u.dead)for(const c of[...(G.c4??=[])]){const w=G.units[c.u];if(u.dead||w.team===u.team||!near(u,c)||!G.c4.includes(c))continue;if(w.human&&!await ask(`${esc(w.name)}のC4の範囲に敵が入りました`,[['起爆する',true],['まだ待つ',false]]))continue;trig=true;await detonate(w)}
+ if(!u.dead&&await spin(u))trig=true;
+ return trig}
+const occ2=u=>G.units.some(v=>v!==u&&!v.dead&&v.x===u.x&&v.y===u.y);
+async function capture(u){yell(u,'cap');const f=zoneOf(u),i=G.flags.indexOf(f),b=live(u.team).filter(v=>v!==u&&inZone(v,f)).length+CLS[u.cls].cap+(wp(u).cap||0),[r]=await roll([u.team],`${FN[i]}旗を奪取中`,r=>`${FN[i]}旗ゲージ <b>+${r[0]+b}</b>`);f.prog[1-u.team]=0;f.prog[u.team]+=r+b;
+ if(f.prog[u.team]>=NEED&&f.own===1-u.team){f.own=-1;f.prog[u.team]-=NEED;say(`${u.name}が${FN[i]}旗を中立に戻した`);beep(440,.2,'triangle',.08)}
+ if(f.prog[u.team]>=NEED&&f.own<0){f.own=u.team;f.prog=[0,0];u.c++;say(`${u.name}が${FN[i]}旗を奪取!`);beep(880,.35,'triangle',.1);point(u)}else if(f.own!==u.team)say(`${u.name}、${FN[i]}旗のゲージ${f.prog[u.team]}/${NEED}`)}
+const SHOTS={msl:[1,MT],hawk:[3,HT],ship:[6,HT]};
+function useItem(u,i,x,y){yell(u,'item');u.items.splice(u.items.indexOf(i),1);say(`${TN[u.team]} ${u.name}の${ITEM[i]}!`);beep(600,.9,'sine',.15);if(i==='kite')G.scan[u.team]=2;if(i==='armor'){u.jug=true;u.hp=300}if(i==='ims')(G.ims??=[]).push({u:u.id,x,y,n:4});if(SHOTS[i]){G.pend={k:i,n:SHOTS[i][0]};G.eye=u.team}}
+async function strike(u,x,y){const q=G.pend;q.n--;G.nop=true;await blast(u,x,y,SHOTS[q.k][1],ITEM[q.k]);G.nop=false;if(q.n<=0)endStrike()}
+function endStrike(){G.pend=null;G.eye=null}
+// 自動迎撃地雷:敵が動き終えたとき、範囲内で射線が通れば作動する
+async function spin(u){let hit=false;for(const c of[...(G.ims??=[])]){const w=G.units[c.u];if(u.dead||w.team===u.team||dist(u,c)>2||!see(c,u))continue;hit=true;c.n--;if(!c.n)G.ims=G.ims.filter(d=>d!==c);G.nop=true;await boomFx(u.x,u.y,30,'#ffd43b');const [q]=await roll([w.team],`自動迎撃地雷 → ${esc(u.name)}`,q=>q[0]>2?`<b>地雷が直撃!</b> ${esc(u.name)}に70ダメージ`:`${esc(u.name)}は地雷をかわした`);if(q>2)hurt(u,70,w);G.nop=false;paint()}return hit}
+function begin(u){u.was=u.watch;Object.assign(G,{sel:u.id,roll:0,moved:false,acted:false,reach:null});u.watch=false;mode=null;undo=null}
+function finish(u){if(!u.dead&&u.cls==='aid')for(const v of live(u.team))if(v!==u&&dist(u,v)<=1&&v.hp<mh(v)){v.hp=Math.min(mh(v),v.hp+40);say(`${u.name}が${v.name}を手当て`,u)}if(!u.dead)u.hp=Math.min(mh(u),u.hp+20);endStrike();u.done=true;u.fl=u.cc=u.sp=false;G.sel=-1;G.turn=1-G.turn;mode=null;undo=null}
+// ---- CPU
+let KN=[];
+function goal(u){KN=known(u.team);let best=null,b=-1e9;G.flags.forEach((f,i)=>{const d=G.dm[i][u.x+','+u.y]?.d??40,al=live(u.team).filter(v=>v!==u&&dist(v,f)<=3).length,en=KN.filter(v=>dist(v,f)<=4).length;const v=(f.own!==u.team?12-al*2.5:1+en*2.5-al*4)-d*.6+(i===1?1:0)+(i===((u.team===0)!==G.flip?2:0)&&f.own===1-u.team&&['rush','sneak','revo','flag'].includes(u.cls)?9:0);if(v>b){b=v;best=i}});return best}
+function best(u,x,y,gi){const p={...u,x,y},f=zoneOf(p),o={v:0,a:null};const foe=f&&blocked(p,f);if(f&&!foe&&f.own!==u.team)Object.assign(o,{v:17,a:'cap'});
+ for(const t of KN)if(!t.dead&&see(p,t)){const q=est(p,t,24),v=q.w*12-q.x*7+(zoneOf(t)?2:0);if(v>o.v)Object.assign(o,{v,a:'shoot',t:t.id})}
+ if(u.nade&&u.l!=='c4')for(const t of KN)if(!t.dead&&dist(p,t)<=6){const n=KN.filter(v=>Math.abs(v.x-t.x)<2&&Math.abs(v.y-t.y)<2).length,v=n>1?n*4.2:cover(t,p)?4.5:2.5;if(v>o.v)Object.assign(o,{v,a:'nade',t:t.id})}
+ const ex=KN.filter(t=>!t.dead&&see(p,t)),cv=ex.filter(t=>cover(p,t)).length;o.s=o.v-(G.dm[gi][x+','+y]?.d??40)*1.4-(ex.length-cv)*.7+(f?2:0)+(x===u.x&&y===u.y&&f&&f.own===u.team?1:0);return o}
+async function act(u,o){if(o.a==='cap')await capture(u);else if(o.a==='shoot')await fire(u,G.units[o.t]);else if(o.a==='nade'){const t=G.units[o.t];await lethal(u,t.x,t.y)}else if(u.nade&&u.l==='c4'&&zoneOf(u)){await lethal(u,u.x,u.y)}else if(!G.moved){u.watch=true;yell(u,'watch',.7);say(`${u.name}はキャンプ開始`,u)}G.acted=true}
+async function cpu(u,id){begin(u);busy=true;paint();await sleep(wait*.7);
+ for(const i of[...u.items]){if(i==='ims'&&!zoneOf(u))continue;if(i==='armor'&&u.hp>70&&G.round<2)continue;useItem(u,i,u.x,u.y);while(G.pend){const K=live(1-u.team),c=t=>K.filter(v=>near(v,t)).length*10-t.hp/50,b=K.sort((a,b)=>c(b)-c(a))[0];if(!b){endStrike();break}paint();await strike(u,b.x,b.y);if(id!==run)return}}
+ if(bombs(u).some(c=>known(u.team).some(v=>near(v,c))))await detonate(u);
+ const gi=goal(u);await doRoll(u);if(id!==run)return;let bk=u.x+','+u.y,bo=best(u,u.x,u.y,gi);for(const k in G.reach){const [x,y]=k.split(',').map(Number);{const q=occ(x,y);if(q&&visTo(q,u.team))continue}const o=best(u,x,y,gi);if(o.s>bo.s){bo=o;bk=k}}
+ if(bk!==u.x+','+u.y)await walk(u,bk);if(id!==run)return;if(!u.dead){if(u.tac){if(u.t==='mark'){if(zoneOf(u)&&!u.mk)await tactical(u)}else{const e=live(1-u.team).filter(v=>dist(u,v)<=6&&see(u,v)&&!G.acted).sort((a,b)=>live(b.team).filter(v=>near(v,b)).length-live(a.team).filter(v=>near(v,a)).length)[0];if(e)await tactical(u,e.x,e.y)}}KN=known(u.team);const o=best(u,u.x,u.y,gi);if(!G.acted)await act(u,o)}if(id!==run)return;finish(u);busy=false;paint();await sleep(wait*.5)}
+// ---- 進行
+function spawn(u){const west=(u.team===0)!==G.flip,cs=[];for(let c=0;c<4&&cs.length<9;c++){const x=west?c:18-c;for(let y=0;y<H;y++)if(at(x,y)==='.'&&!occ(x,y))cs.push([x,y])}const mk=u.mk&&[[0,0],...D4].map(([i,j])=>[u.mk.x+i,u.mk.y+j]).find(([a,b])=>at(a,b)==='.'&&!occ(a,b));if(mk){cs.splice(0,99,mk);say(`${u.name}がマーカーから復帰`,u)}u.mk=null;const sp=cs.filter(([a,b])=>!occ(a,b-1)&&!occ(a,b+1)),pl=sp.length?sp:cs,[x,y]=pl[rnd(pl.length)];Object.assign(u,{x,y,hp:mh(u),dead:false,nade:1,tac:1,watch:false,back:G.round>1?G.round:0,fx:west?1:-1,fy:0})}
+function unit(name,cls,team,human,col,m={}){const g=gear(m,cls),u={w:g.w,ks:g.ks,l:g.l,t:g.t,tac:1,id:G.units.length,name,cls,team,human,col,hp:0,x:0,y:0,fx:1,fy:0,dead:true,done:false,k:0,d:0,c:0,streak:0,best:0,items:[],nade:1,watch:false};G.units.push(u);return u}
+async function newRound(){G.round++;G.guts=(G.guts||[1,1]).map((g,t)=>Math.min(4,g+1+(G.score[1-t]-G.score[t]>=40?1:0)));G.turn=G.round%2?0:1;G.units.forEach(u=>u.done=false);for(const u of G.units)if(u.dead)spawn(u);G.event=0;
+ if(G.party){const [r]=await roll([1],'宴会イベント',r=>`<b>${EV[r[0]-1][0]}</b><br>${EV[r[0]-1][1]}`);G.event=r-1;if(r===4)live().forEach(u=>u.hp=mh(u));if(r===6)live().forEach(u=>u.nade=1)}
+ say(`ラウンド${G.round}開始${G.party?'。'+EV[G.event].join(':'):''}`);
+ if(G.guest&&G.round>1){const [r]=await roll([1],`${esc(G.guest)}は来るか?`,r=>r[0]>4?`<b>${esc(G.guest)}、乱入!</b>`:`${esc(G.guest)}はまだ来ない`);if(r>4){const t=G.score[0]<=G.score[1]?0:1,u=unit(G.guest,'revo',t,true,MEM[6][2],G.guestGear);spawn(u);if(wait)mk(u);say(`${u.name}が${TN[t]}に乱入!`);G.guest=null}}paint()}
+async function endRound(){const g=[0,0];G.flags.forEach((f,i)=>{if(f.own>=0)g[f.own]+=10*(i===1&&G.event===4?2:1);for(const t of[0,1])if(!live(t).some(v=>inZone(v,f)))f.prog[t]=0});G.score[0]+=g[0];G.score[1]+=g[1];say(`ラウンド終了。紅組+${g[0]}、白組+${g[1]}`);
+ for(const k of['scan'])G[k]=(G[k]||[0,0]).map(n=>Math.max(0,n-1));
+ if(Math.max(...G.score)>=G.target&&G.score[0]!==G.score[1]){G.over=true;return}
+ let sw=false;if([0,1].some(t=>G.flags.filter(f=>f.own===t).length>1)){const [q]=await roll([1],'陣地は入れ替わるか?',q=>q[0]>4?'<b>陣地が入れ替わる!</b>':'陣地はそのまま');sw=q>4}if(sw){G.flip=!G.flip;say('陣地が入れ替わった!復帰地点が左右逆になります');if(wait){$('tray').innerHTML='<b>陣地が入れ替わった!</b>';beep(330,.5,'triangle',.1);await sleep(1300)}}
+ await newRound()}
+async function advance(){const id=run;while(id===run){if(G.over){show();return}
+  if(!live().some(u=>!u.done)){busy=true;await endRound();if(id!==run)return;busy=false;save();continue}
+  let l=live(G.turn).filter(u=>!u.done);if(!l.length){G.turn=1-G.turn;continue}
+  if(G.fog===2&&[0,1].every(t=>G.units.some(u=>u.team===t&&u.human))&&G.shown!==G.turn&&l.some(u=>u.human)){busy=true;G.shown=-1;paint();await new Promise(res=>{$('ct').textContent=`${TN[G.turn]}に交代`;$('cov').showModal();$('cgo').onclick=()=>{$('cov').close();res()}});if(id!==run)return;G.shown=G.turn;busy=false}
+  const hs=l.filter(u=>u.human);if(hs.length){if(hs.length===1&&G.sel<0)begin(hs[0]);paint();save();return}await cpu(l[rnd(l.length)],id)}}
+const save=()=>{store.set('sanki-save',G);store.set('sanki-cfg',cfg)};
+function show(){store.set('sanki-save',null);paint();const w=G.score[0]>G.score[1]?0:1,s=[...G.units].sort((a,b)=>b.c*3+b.k*2-b.d-(a.c*3+a.k*2-a.d)),top=f=>[...G.units].sort((a,b)=>f(b)-f(a))[0];$('et').textContent=`${TN[w]}の勝ち ${G.score[0]}対${G.score[1]}`;
+ $('aw').innerHTML=[['最優秀',s[0]],['旗取り王',top(u=>u.c)],['撃破王',top(u=>u.k)],['最多やられ賞',top(u=>u.d)]].map(([a,u])=>`<span>${a} <b>${esc(u.name)}</b></span>`).join('');
+ $('tb').innerHTML='<tr><th>名前</th><th>旗</th><th>撃破</th><th>やられ</th><th>最大連続</th></tr>'+s.map(u=>`<tr><td>${TN[u.team][0]} ${esc(u.name)}</td><td>${u.c}</td><td>${u.k}</td><td>${u.d}</td><td>${u.best}</td></tr>`).join('');if(!$('end').open)$('end').showModal()}
+function create(o){G={v:4,fog:o.fog??1,shown:-1,map:o.map,target:o.target,party:o.party,units:[],flags:flagXY(o.map).map(([x,y])=>({x,y,own:-1,prog:[0,0]})),score:[0,0],round:0,turn:0,sel:-1,roll:0,moved:false,acted:false,reach:null,flip:false,event:0,scan:[0,0],bell:[0,0],over:false,log:[],guest:null};
+ G.dm=G.flags.map(f=>bfs(f.x,f.y,99));o.m.forEach((m,i)=>{const n=m.name.trim()||MEM[i][0];if(m.s==='g'){G.guest=n;G.guestGear=gear(m,'revo')}else if(m.s!=='x')unit(n,MEM[i][1],+m.s,true,MEM[i][2],m)});
+ const n=Math.max(o.size,...[0,1].map(t=>G.units.filter(u=>u.team===t).length));let used=0;for(const t of[0,1]){let q=0;while(G.units.filter(u=>u.team===t).length<n){const b=BOT[q%7],dup=G.units.some(u=>u.name===b[0]);unit(b[0]+(dup?'2号':''),b[1],t,false);q++}}G.units.forEach(spawn)}
+function enter(){$('setup').hidden=true;$('game').hidden=false;wait=+$('speed').value;draw();scrollTo(0,0)}
+async function start(){run++;const id=run;create({...cfg,target:+$('target').value,size:+$('size').value,party:+$('party').value,fog:+$('fog').value});enter();busy=true;await newRound();if(id!==run)return;busy=false;advance()}
+function load(g){run++;G=g;if(g.v===4)g.units.forEach(u=>{u.items=u.items.filter(k=>KS[k])});if(!(g.v>=4)){g.v=4;g.units.forEach(u=>{u.items=u.items.filter(k=>KS[k])});g.fog=1;g.shown=-1;g.units.forEach(u=>{if(!u.dead)u.hp=mh(u)})}if(g.fog===2)g.shown=-1;busy=false;mode=g.pend?'strike':null;undo=null;enter();G.over?show():advance()}
+// ---- 入力
+async function human(a,arg){const u=G.units[G.sel];if(busy||!u||!u.human)return;const id=run;let done=false;if(G.pend&&!['strike','stop'].includes(a))return;
+ if((['shoot','nade','ims','move'].includes(a)||a==='tac'&&u.t!=='mark')&&arg==null){mode=mode===a?null:a;paint();return}
+ if(a==='back'){u.watch=u.was;G.sel=-1;mode=null;paint();return}
+ if(a==='undo'){Object.assign(u,undo);G.moved=false;undo=null;mode='move';paint();return}
+ busy=true;const old={x:u.x,y:u.y,fx:u.fx,fy:u.fy};if(a!=='move')undo=null;paint();
+ if(a==='roll'){await doRoll(u);mode='move'}
+ if(a==='move'){mode=null;const t=await walk(u,arg);undo=t?null:old}
+ if(a==='shoot'){mode=null;await fire(u,G.units[arg]);G.acted=true}
+ if(a==='cap'){mode=null;await capture(u);G.acted=true}
+ if(a==='watch'){mode=null;u.watch=true;G.acted=G.moved=true;yell(u,'watch',.7);say(`${u.name}はキャンプ開始`,u)}
+ if(a==='nade'){mode=null;await lethal(u,...arg.split(',').map(Number));G.acted=true}
+ if(a==='tac'){mode=null;await tactical(u,...(arg||'0,0').split(',').map(Number))}
+ if(a==='det'){mode=null;await detonate(u)}
+ if(a==='strike'){mode=null;await strike(u,...arg.split(',').map(Number))}
+ if(a==='stop')endStrike();
+ if(a==='ims'){mode=null;useItem(u,a,...arg.split(',').map(Number))}
+ if(ITEM[a]&&a!=='ims')useItem(u,a);if(a==='end')done=true;
+ if(id!==run)return;busy=false;if(G.acted&&!G.moved&&G.roll){G.reach=bfs(u.x,u.y,G.roll,u.team);mode='move'}if(G.pend)mode='strike';
+ if(done||u.dead||(G.moved&&G.acted&&!u.items.length&&!G.pend&&!u.tac&&!bombs(u).length)){finish(u);paint();advance()}else{paint();save()}}
+function pick(id){const u=G.units[id];if(busy||!u||u.dead)return;const s=G.units[G.sel];if(s&&mode==='shoot'&&u.team!==s.team&&see(s,u))return human('shoot',id);if(s&&(['nade','ims','tac','strike'].includes(mode))&&dist(s,u)<=reach4(mode,s))return human(mode,u.x+','+u.y);if(u.team===G.turn&&u.human&&!u.done&&!(s&&(G.roll||G.acted))){begin(u);paint()}}
+$('bd').addEventListener('click',e=>{const c=e.target.closest('[data-c]'),t=e.target.closest('[data-u]');if(t)pick(+t.dataset.u);else if(c&&mode)human(mode,c.dataset.c)});
+$('cov').addEventListener('cancel',e=>e.preventDefault());
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.dataset.u!=null?pick(+b.dataset.u):human(b.dataset.a)});
+addEventListener('keydown',e=>{if($('game').hidden||/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const a={r:'roll',1:'shoot',2:'cap',3:'nade',4:'watch',5:'tac',6:'det',e:'end'}[e.key.toLowerCase()],b=a&&$('ctl').querySelector(`[data-a=${a}]`);if(b&&!b.disabled)b.click()});
+const gopen=new Set(),gsum=(m,i)=>{const g=gear(m,MEM[i][1]);return [WPN[g.w].n,LET[g.l][0],TAC[g.t][0],g.ks.map(k=>ITEM[k]).join('・')].join(' / ')};
+function setup(){for(const k in VO)$('v-'+k).value=cfg.vo?.[k]??VO[k][1];run++;busy=false;$('game').hidden=true;$('setup').hidden=false;const sv=store.get('sanki-save');$('resume').hidden=!sv||sv.over;
+ $('roster').innerHTML=cfg.m.map((m,i)=>`<div class="r"><svg viewBox="-26 -34 56 60">${sprite({w:gear(m,MEM[i][1]).w,team:m.s==='1'?1:0,cls:MEM[i][1],col:MEM[i][2],fx:1,fy:0},1)}</svg><input id="n${i}" data-n="${i}" value="${esc(m.name)}" maxlength="16" aria-label="名前"><small><b>${CLS[MEM[i][1]].n}</b><br>${CLS[MEM[i][1]].t}</small><div class="seg">${[['0','紅'],['1','白'],['x','休み'],...(i===6?[['g','乱入']]:[])].map(([v,t])=>`<button data-m="${i}" data-v="${v}" aria-pressed="${m.s===v}">${t}</button>`).join('')}</div><details class="gb" data-b="${i}" ${gopen.has(''+i)?'open':''}><summary>${gsum(m,i)}</summary><div class="gear">${[['w','武器',Object.entries(WPN).map(([k,v])=>[k,`${v.n} ${v.t}。${wtext(v)}`])],['l','投げ物',Object.entries(LET).map(([k,v])=>[k,v.join(' ')])],['t','タクティカル',Object.entries(TAC).map(([k,v])=>[k,v.join(' ')])],...[0,1,2].map(n=>['k'+n,'キルストリーク'+(n+1),Object.entries(KS).map(([k,v])=>[k,`${v[1]}連続 ${v[0]}:${v[2]}`])])].map(([f,l,o])=>`<select id="g${f}${i}" data-g="${f}" data-n="${i}" aria-label="${l}">${o.map(([k,t])=>`<option value="${k}" ${(f[0]==='k'?gear(m,MEM[i][1]).ks[f[1]]:gear(m,MEM[i][1])[f])===k?'selected':''}>${t}</option>`).join('')}</select>`).join('')}</div></details></div>`).join('');
+ $('maps').innerHTML=MAPS.map((m,i)=>`<button data-i="${i}" aria-pressed="${cfg.map===i}"><svg viewBox="0 0 912 528">${mapArt(i)}${flagXY(i).map(([x,y],n)=>`<circle cx="${x*C+24}" cy="${y*C+24}" r="46" fill="#ffd43b" stroke="#231815" stroke-width="5"/><text x="${x*C+24}" y="${y*C+45}" text-anchor="middle" font-size="60" font-weight="800" fill="#231815">${FN[n]}</text>`).join('')}</svg>${m.n}</button>`).join('')}
+$('roster').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){cfg.m[b.dataset.m].s=b.dataset.v;setup();$('roster').querySelector(`[data-m="${b.dataset.m}"][data-v="${b.dataset.v}"]`).focus()}});
+$('roster').addEventListener('input',e=>{cfg.m[e.target.dataset.n][e.target.dataset.g||'name']=e.target.value;store.set('sanki-cfg',cfg);const g=e.target.dataset.g,i=e.target.dataset.n;if(g?.[0]==='k'){const o=gear(cfg.m[i],MEM[i][1]).ks;o.forEach((k,n)=>cfg.m[i]['k'+n]=k);store.set('sanki-cfg',cfg);setup();$('g'+g+i).focus()}else if(g)e.target.closest('details').querySelector('summary').textContent=gsum(cfg.m[i],i)});
+$('roster').addEventListener('toggle',e=>{const b=e.target.dataset?.b;if(b!=null)gopen[e.target.open?'add':'delete'](b)},true);
+$('maps').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){cfg.map=+b.dataset.i;setup()}});
+$('start').onclick=start;$('resume').onclick=()=>{const g=store.get('sanki-save');if(g)load(g)};$('quit').onclick=setup;$('again').onclick=()=>{$('end').close();setup()};
+$('snd').onclick=e=>{sound=!sound;e.target.setAttribute('aria-pressed',sound)};
+$('voi').onclick=e=>{voice=!voice;e.target.setAttribute('aria-pressed',voice);if(!voice)try{speechSynthesis.cancel()}catch{}};
+$('vo').innerHTML=Object.entries(VO).map(([k,v])=>`<label>${v[0]}<input id="v-${k}" data-k="${k}"></label>`).join('');
+$('vo').addEventListener('input',e=>{(cfg.vo??={})[e.target.dataset.k]=e.target.value;store.set('sanki-cfg',cfg)});
+$('speed').onchange=()=>wait=+$('speed').value;
+cfg.m[6].s='g';const sc=store.get('sanki-cfg');if(sc?.m?.length===7)cfg=sc;
+const hot=window.claude?.hot,snap=()=>({cfg,g:!$('game').hidden&&G?store.get('sanki-save')||G:null,sel:['target','size','speed','party','fog'].map(i=>[i,$(i).value])});
+const boot=d=>{if(d?.cfg)cfg=d.cfg;d?.sel?.forEach(([i,v])=>$(i).value=v);setup();if(d?.g)load(d.g)};
+hot?.snapshot?.(snap);hot?.ready?hot.ready(boot):boot(hot?.data);
+// 自動対戦(バランス確認用)
+window.sankiSim=async(map,mix=0,n=6,target=200)=>{const ow=wait;wait=0;run++;create({map,target,size:n,party:1,m:MEM.map((m,i)=>({name:m[0],s:i<6?'0':'x'}))});G.units.forEach(u=>{u.human=false;if(mix){const q=o=>Object.keys(o)[rnd(Object.keys(o).length)];u.w=q(WPN);u.ks=Object.keys(KS).sort(()=>Math.random()-.5).slice(0,3);u.l=q(LET);u.t=q(TAC)}});await newRound();let flips=0,f=G.flip;while(!G.over&&G.round<80){if(G.flip!==f){flips++;f=G.flip}if(!live().some(u=>!u.done)){await endRound();continue}const l=live(G.turn).filter(u=>!u.done);if(!l.length){G.turn=1-G.turn;continue}await cpu(l[rnd(l.length)],run)}wait=ow;busy=false;return{open:grids[map].flat().filter(c=>c==='.').length-Object.keys(G.dm[0]).length,u:G.units.map(u=>[u.w,u.ks,u.k,u.d,u.c,u.l,u.t]),s:G.score,r:G.round,flips,k:G.units.reduce((a,u)=>a+u.k,0),c:G.units.reduce((a,u)=>a+u.c,0),best:Math.max(...G.units.map(u=>u.best))}};
+}
+</script></body></html>
